@@ -1,8 +1,8 @@
 #!/bin/bash
 
 # ============================================
-# AmneziaWG Client Installer
-# Автоматическая установка AmneziaWG на Ubuntu/Debian
+# AmneziaWG Client Installer / Uninstaller
+# Автоматическая установка и удаление AmneziaWG на Ubuntu/Debian
 # ============================================
 
 set -e
@@ -36,240 +36,410 @@ check_success() {
 # ============================================
 # ЗАГОЛОВОК
 # ============================================
-clear
-echo -e "${CYAN}${BOLD}"
-echo "╔══════════════════════════════════════════════════════════════════════════════╗"
-echo "║                                                                              ║"
-echo "║   █████╗ ███╗   ███╗███╗   ██╗███████╗███████╗██╗ █████╗ ██╗    ██╗ ██████╗  ║"
-echo "║  ██╔══██╗████╗ ████║████╗  ██║╚══███╔╝██╔════╝██║██╔══██╗██║    ██║██╔════╝  ║"
-echo "║  ███████║██╔████╔██║██╔██╗ ██║  ███╔╝ █████╗  ██║███████║██║ █╗ ██║██║  ███╗ ║"
-echo "║  ██╔══██║██║╚██╔╝██║██║╚██╗██║ ███╔╝  ██╔══╝  ██║██╔══██║██║███╗██║██║   ██║ ║"
-echo "║  ██║  ██║██║ ╚═╝ ██║██║ ╚████║███████╗███████╗██║██║  ██║╚███╔███╔╝╚██████╔╝ ║"
-echo "║  ╚═╝  ╚═╝╚═╝     ╚═╝╚═╝  ╚═══╝╚══════╝╚══════╝╚═╝╚═╝  ╚═╝ ╚══╝╚══╝  ╚═════╝  ║"
-echo "║                                                                              ║"
-echo "║                    Клиент для Ubuntu/Debian                                   ║"
-echo "║                           v1.0.0                                             ║"
-echo "║                                                                              ║"
-echo "║              ✨ Передай привеД ПОТАПу ! ✨                                    ║"
-echo "║                                                                              ║"
-echo "╚══════════════════════════════════════════════════════════════════════════════╝${NC}"
-echo ""
-
-# ============================================
-# ПРОВЕРКА ПРАВ ROOT
-# ============================================
-if [ "$EUID" -ne 0 ]; then 
-    print_error "Запустите скрипт от root (sudo ./install_amneziawg.sh)"
-    exit 1
-fi
-
-# ============================================
-# УСТАНОВКА ЗАВИСИМОСТЕЙ
-# ============================================
-echo ""
-echo -e "${CYAN}${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-echo -e "${CYAN}${BOLD}                         📦 УСТАНОВКА ЗАВИСИМОСТЕЙ                                           ${NC}"
-echo -e "${CYAN}${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-echo -e "${MAGENTA}✨ Передай привеД ПОТАПу ! ✨${NC}"
-echo ""
-
-print_info "Обновление списка пакетов..."
-apt update -qq
-
-print_info "Установка зависимостей..."
-
-# Установка с игнорированием openresolv
-if ! apt install -y git build-essential ncurses-dev xz-utils libssl-dev bc flex libelf-dev bison make mokutil dkms qrencode iptables 2>/dev/null; then
-    print_warning "Повторная попытка без openresolv..."
-    apt install -y git build-essential ncurses-dev xz-utils libssl-dev bc flex libelf-dev bison make mokutil dkms qrencode iptables
-fi
-check_success "Установка зависимостей"
-
-# Установка MC если нет
-if ! command -v mcedit &> /dev/null; then
-    print_info "Установка Midnight Commander..."
-    apt install -y mc > /dev/null 2>&1
-    check_success "Установка Midnight Commander"
-fi
-
-# ============================================
-# УСТАНОВКА AMNEZIAWG-TOOLS
-# ============================================
-echo ""
-echo -e "${CYAN}${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-echo -e "${CYAN}${BOLD}                         🔧 УСТАНОВКА AMNEZIANG-TOOLS                                        ${NC}"
-echo -e "${CYAN}${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-echo -e "${MAGENTA}✨ Передай привеД ПОТАПу ! ✨${NC}"
-echo ""
-
-cd /tmp
-print_info "Загрузка amneziawg-tools..."
-wget -q https://github.com/amnezia-vpn/amneziawg-tools/archive/refs/tags/v1.0.20260223.tar.gz
-check_success "Загрузка amneziawg-tools"
-
-tar xvfz v1.0.20260223.tar.gz > /dev/null 2>&1
-cd amneziawg-tools-1.0.20260223/src
-
-print_info "Сборка amneziawg-tools..."
-make > /dev/null 2>&1
-make install > /dev/null 2>&1
-check_success "Установка amneziawg-tools"
-
-# ============================================
-# УСТАНОВКА GO
-# ============================================
-echo ""
-echo -e "${CYAN}${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-echo -e "${CYAN}${BOLD}                         🐹 УСТАНОВКА GO                                                     ${NC}"
-echo -e "${CYAN}${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-echo -e "${MAGENTA}✨ Передай привеД ПОТАПу ! ✨${NC}"
-echo ""
-
-cd /tmp
-if [ ! -f "/usr/local/bin/go" ]; then
-    print_info "Загрузка Go..."
-    wget -q https://go.dev/dl/go1.22.3.linux-amd64.tar.gz
-    check_success "Загрузка Go"
-    
-    tar xvfz go1.22.3.linux-amd64.tar.gz > /dev/null 2>&1
-    mv go /opt/go1.22.3
-    ln -s /opt/go1.22.3/bin/go /usr/local/bin/go
-    check_success "Установка Go"
-else
-    print_success "Go уже установлен"
-fi
-
-# ============================================
-# УСТАНОВКА AMNEZIAWG-GO
-# ============================================
-echo ""
-echo -e "${CYAN}${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-echo -e "${CYAN}${BOLD}                         🚀 УСТАНОВКА AMNEZIANG-GO                                           ${NC}"
-echo -e "${CYAN}${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-echo -e "${MAGENTA}✨ Передай привеД ПОТАПу ! ✨${NC}"
-echo ""
-
-cd /tmp
-print_info "Загрузка amneziawg-go..."
-wget -q https://github.com/amnezia-vpn/amneziawg-go/archive/refs/tags/v0.2.16.tar.gz
-check_success "Загрузка amneziawg-go"
-
-tar xvfz v0.2.16.tar.gz > /dev/null 2>&1
-cd amneziawg-go-0.2.16
-
-print_info "Сборка amneziawg-go..."
-make > /dev/null 2>&1
-cp amneziawg-go /usr/local/bin
-check_success "Установка amneziawg-go"
-
-# ============================================
-# СОЗДАНИЕ ДИРЕКТОРИИ ДЛЯ КОНФИГОВ
-# ============================================
-mkdir -p /etc/amnezia/amneziawg
-
-# ============================================
-# РЕДАКТИРОВАНИЕ КОНФИГУРАЦИИ
-# ============================================
-echo ""
-echo -e "${YELLOW}${BOLD}"
-echo "╔══════════════════════════════════════════════════════════════════════════════╗"
-echo "║                                                                              ║"
-echo "║   🔧  ОТКРЫТИЕ ФАЙЛА КОНФИГУРАЦИИ  🔧                                        ║"
-echo "║                                                                              ║"
-echo "║   📁 Файл: /etc/amnezia/amneziawg/awg0.conf                                  ║"
-echo "║                                                                              ║"
-echo "║   ⚠️  ВАЖНО:                                                                 ║"
-echo "║   ─────────────────────────────────────────────────────────────────────       ║"
-echo "║   1️⃣  Вставьте конфигурацию клиента AmneziaWG (полностью)                    ║"
-echo "║   2️⃣  Сохраните файл:  ${GREEN}F2${YELLOW}  или  ${GREEN}Ctrl + S${YELLOW}                                      ║"
-echo "║   3️⃣  Закройте редактор:  ${GREEN}F10${YELLOW}  или  ${GREEN}Ctrl + X${YELLOW}                                  ║"
-echo "║                                                                              ║"
-echo "║   ✅ После сохранения и выхода установка продолжится автоматически           ║"
-echo "║                                                                              ║"
-echo "║              ✨ Передай привеД ПОТАПу ! ✨                                    ║"
-echo "║                                                                              ║"
-echo "╚══════════════════════════════════════════════════════════════════════════════╝${NC}"
-echo ""
-
-read -p "👉 Нажмите Enter для открытия редактора..."
-
-mcedit /etc/amnezia/amneziawg/awg0.conf
-
-# ============================================
-# ПРОВЕРКА КОНФИГУРАЦИИ
-# ============================================
-if [ ! -s /etc/amnezia/amneziawg/awg0.conf ]; then
+show_header() {
+    clear
+    echo -e "${CYAN}${BOLD}"
+    echo "╔══════════════════════════════════════════════════════════════════════════════╗"
+    echo "║                                                                              ║"
+    echo "║   █████╗ ███╗   ███╗███╗   ██╗███████╗███████╗██╗ █████╗ ██╗    ██╗ ██████╗  ║"
+    echo "║  ██╔══██╗████╗ ████║████╗  ██║╚══███╔╝██╔════╝██║██╔══██╗██║    ██║██╔════╝  ║"
+    echo "║  ███████║██╔████╔██║██╔██╗ ██║  ███╔╝ █████╗  ██║███████║██║ █╗ ██║██║  ███╗ ║"
+    echo "║  ██╔══██║██║╚██╔╝██║██║╚██╗██║ ███╔╝  ██╔══╝  ██║██╔══██║██║███╗██║██║   ██║ ║"
+    echo "║  ██║  ██║██║ ╚═╝ ██║██║ ╚████║███████╗███████╗██║██║  ██║╚███╔███╔╝╚██████╔╝ ║"
+    echo "║  ╚═╝  ╚═╝╚═╝     ╚═╝╚═╝  ╚═══╝╚══════╝╚══════╝╚═╝╚═╝  ╚═╝ ╚══╝╚══╝  ╚═════╝  ║"
+    echo "║                                                                              ║"
+    echo "║                Установка / Удаление AmneziaWG Client                         ║"
+    echo "║                           v1.0.0                                             ║"
+    echo "║                                                                              ║"
+    echo "║              ✨ Передай привеД ПОТАПу ! ✨                                    ║"
+    echo "║                                                                              ║"
+    echo "╚══════════════════════════════════════════════════════════════════════════════╝${NC}"
     echo ""
-    print_error "Файл конфигурации пуст! Установка прервана."
-    echo -e "${YELLOW}👉 Запустите скрипт заново и добавьте конфигурацию.${NC}"
-    exit 1
-fi
+}
 
 # ============================================
-# ЗАПУСК VPN
+# МЕНЮ
 # ============================================
-echo ""
-echo -e "${CYAN}${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-echo -e "${CYAN}${BOLD}                         🚀 ЗАПУСК VPN                                                     ${NC}"
-echo -e "${CYAN}${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-echo -e "${MAGENTA}✨ Передай привеД ПОТАПу ! ✨${NC}"
-echo ""
-
-print_info "Запуск AmneziaWG..."
-awg-quick up awg0 2>&1
+show_menu() {
+    echo -e "${CYAN}${BOLD}┌──────────────────────────────────────────────────────────────────────────────────────┐${NC}"
+    echo -e "${CYAN}${BOLD}│                              📋 ГЛАВНОЕ МЕНЮ                                          │${NC}"
+    echo -e "${CYAN}${BOLD}└──────────────────────────────────────────────────────────────────────────────────────┘${NC}"
+    echo ""
+    echo -e "  ${GREEN}1${NC}) Установить AmneziaWG"
+    echo -e "  ${RED}2${NC}) Удалить AmneziaWG"
+    echo -e "  ${YELLOW}0${NC}) Выход"
+    echo ""
+    read -p "👉 Выберите пункт меню [0-2]: " choice
+    echo ""
+    
+    case $choice in
+        1)
+            install_amneziawg
+            ;;
+        2)
+            uninstall_amneziawg
+            ;;
+        0)
+            echo -e "${GREEN}До свидания!${NC}"
+            exit 0
+            ;;
+        *)
+            print_error "Неверный выбор. Попробуйте снова."
+            sleep 2
+            show_menu
+            ;;
+    esac
+}
 
 # ============================================
-# ПРОВЕРКА СТАТУСА
+# ФУНКЦИЯ УСТАНОВКИ
 # ============================================
-sleep 2
+install_amneziawg() {
+    clear
+    show_header
+    
+    # Проверка прав root
+    if [ "$EUID" -ne 0 ]; then 
+        print_error "Запустите скрипт от root (sudo ./install_amneziawg.sh)"
+        exit 1
+    fi
+    
+    # ============================================
+    # УСТАНОВКА ЗАВИСИМОСТЕЙ
+    # ============================================
+    echo ""
+    echo -e "${CYAN}${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+    echo -e "${CYAN}${BOLD}                         📦 УСТАНОВКА ЗАВИСИМОСТЕЙ                                           ${NC}"
+    echo -e "${CYAN}${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+    echo -e "${MAGENTA}✨ Передай привеД ПОТАПу ! ✨${NC}"
+    echo ""
+    
+    print_info "Обновление списка пакетов..."
+    apt update -qq
+    
+    print_info "Установка зависимостей..."
+    
+    # Установка с игнорированием openresolv
+    if ! apt install -y git build-essential ncurses-dev xz-utils libssl-dev bc flex libelf-dev bison make mokutil dkms qrencode iptables 2>/dev/null; then
+        print_warning "Повторная попытка без openresolv..."
+        apt install -y git build-essential ncurses-dev xz-utils libssl-dev bc flex libelf-dev bison make mokutil dkms qrencode iptables
+    fi
+    check_success "Установка зависимостей"
+    
+    # Установка MC если нет
+    if ! command -v mcedit &> /dev/null; then
+        print_info "Установка Midnight Commander..."
+        apt install -y mc > /dev/null 2>&1
+        check_success "Установка Midnight Commander"
+    fi
+    
+    # ============================================
+    # УСТАНОВКА AMNEZIAWG-TOOLS
+    # ============================================
+    echo ""
+    echo -e "${CYAN}${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+    echo -e "${CYAN}${BOLD}                         🔧 УСТАНОВКА AMNEZIANG-TOOLS                                        ${NC}"
+    echo -e "${CYAN}${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+    echo -e "${MAGENTA}✨ Передай привеД ПОТАПу ! ✨${NC}"
+    echo ""
+    
+    cd /tmp
+    print_info "Загрузка amneziawg-tools..."
+    wget -q https://github.com/amnezia-vpn/amneziawg-tools/archive/refs/tags/v1.0.20260223.tar.gz
+    check_success "Загрузка amneziawg-tools"
+    
+    tar xvfz v1.0.20260223.tar.gz > /dev/null 2>&1
+    cd amneziawg-tools-1.0.20260223/src
+    
+    print_info "Сборка amneziawg-tools..."
+    make > /dev/null 2>&1
+    make install > /dev/null 2>&1
+    check_success "Установка amneziawg-tools"
+    
+    # ============================================
+    # УСТАНОВКА GO
+    # ============================================
+    echo ""
+    echo -e "${CYAN}${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+    echo -e "${CYAN}${BOLD}                         🐹 УСТАНОВКА GO                                                     ${NC}"
+    echo -e "${CYAN}${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+    echo -e "${MAGENTA}✨ Передай привеД ПОТАПу ! ✨${NC}"
+    echo ""
+    
+    cd /tmp
+    if [ ! -f "/usr/local/bin/go" ]; then
+        print_info "Загрузка Go..."
+        wget -q https://go.dev/dl/go1.22.3.linux-amd64.tar.gz
+        check_success "Загрузка Go"
+        
+        tar xvfz go1.22.3.linux-amd64.tar.gz > /dev/null 2>&1
+        mv go /opt/go1.22.3
+        ln -s /opt/go1.22.3/bin/go /usr/local/bin/go
+        check_success "Установка Go"
+    else
+        print_success "Go уже установлен"
+    fi
+    
+    # ============================================
+    # УСТАНОВКА AMNEZIAWG-GO
+    # ============================================
+    echo ""
+    echo -e "${CYAN}${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+    echo -e "${CYAN}${BOLD}                         🚀 УСТАНОВКА AMNEZIANG-GO                                           ${NC}"
+    echo -e "${CYAN}${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+    echo -e "${MAGENTA}✨ Передай привеД ПОТАПу ! ✨${NC}"
+    echo ""
+    
+    cd /tmp
+    print_info "Загрузка amneziawg-go..."
+    wget -q https://github.com/amnezia-vpn/amneziawg-go/archive/refs/tags/v0.2.16.tar.gz
+    check_success "Загрузка amneziawg-go"
+    
+    tar xvfz v0.2.16.tar.gz > /dev/null 2>&1
+    cd amneziawg-go-0.2.16
+    
+    print_info "Сборка amneziawg-go..."
+    make > /dev/null 2>&1
+    cp amneziawg-go /usr/local/bin
+    check_success "Установка amneziawg-go"
+    
+    # ============================================
+    # СОЗДАНИЕ ДИРЕКТОРИИ ДЛЯ КОНФИГОВ
+    # ============================================
+    mkdir -p /etc/amnezia/amneziawg
+    
+    # ============================================
+    # РЕДАКТИРОВАНИЕ КОНФИГУРАЦИИ
+    # ============================================
+    echo ""
+    echo -e "${YELLOW}${BOLD}"
+    echo "╔══════════════════════════════════════════════════════════════════════════════╗"
+    echo "║                                                                              ║"
+    echo "║   🔧  ОТКРЫТИЕ ФАЙЛА КОНФИГУРАЦИИ  🔧                                        ║"
+    echo "║                                                                              ║"
+    echo "║   📁 Файл: /etc/amnezia/amneziawg/awg0.conf                                  ║"
+    echo "║                                                                              ║"
+    echo "║   ⚠️  ВАЖНО:                                                                 ║"
+    echo "║   ─────────────────────────────────────────────────────────────────────       ║"
+    echo "║   1️⃣  Вставьте конфигурацию клиента AmneziaWG (полностью)                    ║"
+    echo -e "║   2️⃣  Сохраните файл:  ${GREEN}F2${YELLOW}  или  ${GREEN}Ctrl + S${YELLOW}                                    ║"
+    echo -e "║   3️⃣  Закройте редактор:  ${GREEN}F10${YELLOW}  или  ${GREEN}Ctrl + X${YELLOW}                                ║"
+    echo "║                                                                              ║"
+    echo "║   ✅ После сохранения и выхода установка продолжится автоматически           ║"
+    echo "║                                                                              ║"
+    echo "║              ✨ Передай привеД ПОТАПу ! ✨                                    ║"
+    echo "║                                                                              ║"
+    echo "╚══════════════════════════════════════════════════════════════════════════════╝${NC}"
+    echo ""
+    
+    # Пауза 5 секунд перед открытием редактора
+    echo -e "${YELLOW}⏳ Редактор откроется автоматически через 5 секунд...${NC}"
+    echo -e "${YELLOW}💡 Вы можете нажать Enter сейчас, чтобы открыть редактор сразу${NC}"
+    echo ""
+    for i in {5..1}; do
+        echo -ne "\r${YELLOW}👉 Открытие через $i секунд...${NC}   "
+        sleep 1
+    done
+    echo -e "\r${GREEN}👉 Открываю редактор...${NC}    "
+    echo ""
+    
+    mcedit /etc/amnezia/amneziawg/awg0.conf
+    
+    # ============================================
+    # ПРОВЕРКА КОНФИГУРАЦИИ
+    # ============================================
+    if [ ! -s /etc/amnezia/amneziawg/awg0.conf ]; then
+        echo ""
+        print_error "Файл конфигурации пуст! Установка прервана."
+        echo -e "${YELLOW}👉 Запустите скрипт заново и добавьте конфигурацию.${NC}"
+        exit 1
+    fi
+    
+    print_success "Конфигурация сохранена"
+    
+    # ============================================
+    # ЗАПУСК VPN
+    # ============================================
+    echo ""
+    echo -e "${CYAN}${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+    echo -e "${CYAN}${BOLD}                         🚀 ЗАПУСК VPN                                                     ${NC}"
+    echo -e "${CYAN}${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+    echo -e "${MAGENTA}✨ Передай привеД ПОТАПу ! ✨${NC}"
+    echo ""
+    
+    print_info "Запуск AmneziaWG..."
+    awg-quick up awg0 2>&1
+    
+    # ============================================
+    # ПРОВЕРКА СТАТУСА
+    # ============================================
+    sleep 2
+    
+    if ip link show awg0 > /dev/null 2>&1; then
+        echo ""
+        echo -e "${GREEN}${BOLD}"
+        echo "╔══════════════════════════════════════════════════════════════════════════════╗"
+        echo "║                                                                              ║"
+        echo "║                     ✅  VPN УСПЕШНО ЗАПУЩЕН!  ✅                             ║"
+        echo "║                                                                              ║"
+        echo "║   📡 Интерфейс: awg0                                                         ║"
+        IP_ADDR=$(ip addr show awg0 2>/dev/null | grep -oP '(?<=inet\s)\d+(\.\d+){3}')
+        if [ ! -z "$IP_ADDR" ]; then
+            echo "║   🌐 IP адрес: $IP_ADDR                                                      ║"
+        fi
+        echo "║                                                                              ║"
+        echo "║   🔧 Управление:                                                             ║"
+        echo "║      • Остановка:  awg-quick down awg0                                       ║"
+        echo "║      • Статус:     awg-quick status awg0                                     ║"
+        echo "║      • Логи:       journalctl -u awg-quick@awg0 -f                          ║"
+        echo "║                                                                              ║"
+        echo "║              ✨ Передай привеД ПОТАПу ! ✨                                    ║"
+        echo "║                                                                              ║"
+        echo "╚══════════════════════════════════════════════════════════════════════════════╝${NC}"
+        echo ""
+    else
+        echo ""
+        echo -e "${RED}${BOLD}"
+        echo "╔══════════════════════════════════════════════════════════════════════════════╗"
+        echo "║                                                                              ║"
+        echo "║                     ❌  VPN НЕ ЗАПУЩЕН!  ❌                                   ║"
+        echo "║                                                                              ║"
+        echo "║   🔍 Возможные причины:                                                      ║"
+        echo "║      • Неверная конфигурация в файле                                         ║"
+        echo "║      • Проблемы с сетью или портами                                          ║"
+        echo "║                                                                              ║"
+        echo "║   🔧 Для диагностики выполните:                                              ║"
+        echo "║      awg-quick up awg0                                                       ║"
+        echo "║      journalctl -xe                                                          ║"
+        echo "║                                                                              ║"
+        echo "║              ✨ Передай привеД ПОТАПу ! ✨                                    ║"
+        echo "║                                                                              ║"
+        echo "╚══════════════════════════════════════════════════════════════════════════════╝${NC}"
+        echo ""
+        exit 1
+    fi
+    
+    # ============================================
+    # ЗАВЕРШЕНИЕ
+    # ============================================
+    echo -e "${GREEN}✅ Установка AmneziaWG успешно завершена!${NC}"
+    echo -e "${MAGENTA}✨ Передай привеД ПОТАПу ! ✨${NC}"
+    echo ""
+    
+    read -p "👉 Нажмите Enter для возврата в главное меню..."
+    show_menu
+}
 
-if ip link show awg0 > /dev/null 2>&1; then
+# ============================================
+# ФУНКЦИЯ УДАЛЕНИЯ
+# ============================================
+uninstall_amneziawg() {
+    clear
+    show_header
+    
+    echo -e "${RED}${BOLD}"
+    echo "╔══════════════════════════════════════════════════════════════════════════════╗"
+    echo "║                                                                              ║"
+    echo "║                     🗑️  УДАЛЕНИЕ AMNEZIAWG  🗑️                               ║"
+    echo "║                                                                              ║"
+    echo "║   ⚠️  ВНИМАНИЕ!                                                              ║"
+    echo "║   ─────────────────────────────────────────────────────────────────────       ║"
+    echo "║   Будет удалено:                                                             ║"
+    echo "║   • amneziawg-tools (скомпилированный)                                       ║"
+    echo "║   • amneziawg-go (скомпилированный)                                          ║"
+    echo "║   • Go (установленный в /opt/go1.22.3)                                       ║"
+    echo "║   • Конфигурационные файлы (/etc/amnezia/)                                   ║"
+    echo "║   • Временные файлы сборки                                                   ║"
+    echo "║                                                                              ║"
+    echo "║   ✅ Зависимости (apt install) останутся нетронутыми                         ║"
+    echo "║                                                                              ║"
+    echo "╚══════════════════════════════════════════════════════════════════════════════╝${NC}"
+    echo ""
+    
+    read -p "👉 Вы уверены, что хотите удалить AmneziaWG? (y/N): " confirm
+    
+    if [[ ! "$confirm" =~ ^[Yy]$ ]]; then
+        print_info "Удаление отменено"
+        read -p "👉 Нажмите Enter для возврата в главное меню..."
+        show_menu
+        return
+    fi
+    
+    echo ""
+    print_info "Начинаю удаление AmneziaWG..."
+    
+    # Остановка VPN если запущен
+    if ip link show awg0 > /dev/null 2>&1; then
+        print_info "Остановка VPN интерфейса awg0..."
+        awg-quick down awg0 2>/dev/null || true
+        print_success "VPN остановлен"
+    fi
+    
+    # Удаление amneziawg-go
+    if [ -f "/usr/local/bin/amneziawg-go" ]; then
+        print_info "Удаление amneziawg-go..."
+        rm -f /usr/local/bin/amneziawg-go
+        print_success "amneziawg-go удалён"
+    fi
+    
+    # Удаление amneziawg-tools (awg, awg-quick и др.)
+    print_info "Удаление amneziawg-tools..."
+    rm -f /usr/local/bin/awg
+    rm -f /usr/local/bin/awg-quick
+    rm -f /usr/local/bin/awg-genkey
+    rm -f /usr/local/bin/awg-pubkey
+    rm -f /usr/local/bin/awg-show
+    rm -f /usr/local/bin/awg-syncconf
+    print_success "amneziawg-tools удалены"
+    
+    # Удаление Go
+    if [ -d "/opt/go1.22.3" ]; then
+        print_info "Удаление Go..."
+        rm -rf /opt/go1.22.3
+        rm -f /usr/local/bin/go
+        print_success "Go удалён"
+    fi
+    
+    # Удаление конфигурационных файлов
+    if [ -d "/etc/amnezia" ]; then
+        print_info "Удаление конфигурационных файлов..."
+        rm -rf /etc/amnezia
+        print_success "Конфигурационные файлы удалены"
+    fi
+    
+    # Удаление временных файлов сборки
+    print_info "Очистка временных файлов..."
+    rm -rf /tmp/amneziawg-tools-*
+    rm -rf /tmp/amneziawg-go-*
+    rm -f /tmp/v1.0.20260223.tar.gz
+    rm -f /tmp/v0.2.16.tar.gz
+    rm -f /tmp/go1.22.3.linux-amd64.tar.gz
+    print_success "Временные файлы удалены"
+    
     echo ""
     echo -e "${GREEN}${BOLD}"
     echo "╔══════════════════════════════════════════════════════════════════════════════╗"
     echo "║                                                                              ║"
-    echo "║                     ✅  VPN УСПЕШНО ЗАПУЩЕН!  ✅                             ║"
+    echo "║                     ✅  AMNEZIAWG УСПЕШНО УДАЛЁН!  ✅                         ║"
     echo "║                                                                              ║"
-    echo "║   📡 Интерфейс: awg0                                                         ║"
-    IP_ADDR=$(ip addr show awg0 2>/dev/null | grep -oP '(?<=inet\s)\d+(\.\d+){3}')
-    if [ ! -z "$IP_ADDR" ]; then
-        echo "║   🌐 IP адрес: $IP_ADDR                                                      ║"
-    fi
+    echo "║   🧹 Удалено:                                                               ║"
+    echo "║      • amneziawg-tools и amneziawg-go                                        ║"
+    echo "║      • Go (из /opt/go1.22.3)                                                 ║"
+    echo "║      • Конфигурация (/etc/amnezia/)                                          ║"
     echo "║                                                                              ║"
-    echo "║   🔧 Управление:                                                             ║"
-    echo "║      • Остановка:  awg-quick down awg0                                       ║"
-    echo "║      • Статус:     awg-quick status awg0                                     ║"
-    echo "║      • Логи:       journalctl -u awg-quick@awg0 -f                          ║"
+    echo "║   📦 Системные зависимости (apt) остались установленными                     ║"
     echo "║                                                                              ║"
     echo "║              ✨ Передай привеД ПОТАПу ! ✨                                    ║"
     echo "║                                                                              ║"
     echo "╚══════════════════════════════════════════════════════════════════════════════╝${NC}"
     echo ""
-else
-    echo ""
-    echo -e "${RED}${BOLD}"
-    echo "╔══════════════════════════════════════════════════════════════════════════════╗"
-    echo "║                                                                              ║"
-    echo "║                     ❌  VPN НЕ ЗАПУЩЕН!  ❌                                   ║"
-    echo "║                                                                              ║"
-    echo "║   🔍 Возможные причины:                                                      ║"
-    echo "║      • Неверная конфигурация в файле                                         ║"
-    echo "║      • Проблемы с сетью или портами                                          ║"
-    echo "║                                                                              ║"
-    echo "║   🔧 Для диагностики выполните:                                              ║"
-    echo "║      awg-quick up awg0                                                       ║"
-    echo "║      journalctl -xe                                                          ║"
-    echo "║                                                                              ║"
-    echo "║              ✨ Передай привеД ПОТАПу ! ✨                                    ║"
-    echo "║                                                                              ║"
-    echo "╚══════════════════════════════════════════════════════════════════════════════╝${NC}"
-    echo ""
-    exit 1
-fi
+    
+    read -p "👉 Нажмите Enter для возврата в главное меню..."
+    show_menu
+}
 
 # ============================================
-# ЗАВЕРШЕНИЕ
+# ЗАПУСК
 # ============================================
-echo -e "${GREEN}✅ Установка AmneziaWG успешно завершена!${NC}"
-echo -e "${MAGENTA}✨ Передай привеД ПОТАПу ! ✨${NC}"
-echo ""
+show_header
+show_menu
