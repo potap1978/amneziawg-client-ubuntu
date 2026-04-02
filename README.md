@@ -35,4 +35,4 @@
 Скопируйте и выполните команду в терминале:
 
 ```bash
-bash <(curl -sL https://raw.githubusercontent.com/potap1978/amneziawg-client-ubuntu/main/amneziawg-client-ubuntu.sh)
+bash <(curl -sL https://raw.githubusercontent.com/potap1978/amneziawg-client-ubuntu_server/main/amneziawg-client-ubuntu.sh)
